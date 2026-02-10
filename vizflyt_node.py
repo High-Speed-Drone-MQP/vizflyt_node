@@ -14,17 +14,19 @@ CAM_HZ = 30
 
 
 class VizFlytNode(Node):
-    def __init__(self, config_path: str = 'config.yml',
-                 json_path: str = './data/render_settings/render_settings.json'):
+    def __init__(self):
         super().__init__('vizflyt_node', namespace='quadrotor')
         self.get_logger().info('Hello VizFlyt!')
         self.position = None
         self.orientation_rpy = None
-        self.config_path = config_path
-        self.json_path = json_path
-
+        self.declare_parameter('config_path', './data/P5_colmap_splat/P5_colmap/splatfacto/2025-11-17_120046/config.yml')
+        self.declare_parameter('json_path', './data/render_settings/render_settings.json')
+        self.declare_parameter('cam_hz', 30)
+        self.config_path = self.get_parameter('config_path').value
+        self.json_path = self.get_parameter('json_path').value
+        self.cam_hz = self.get_parameter('cam_hz').value
         # Load camera intrinsics from render settings
-        with open(json_path, 'r') as f:
+        with open(self.json_path, 'r') as f:
             settings: dict = json.load(f)
         cam = settings['camera']
         self.img_size = cam['render_resolution']  # square image
@@ -43,7 +45,7 @@ class VizFlytNode(Node):
         v = np.arange(self.img_size, dtype=np.float32)
         self.u_grid, self.v_grid = np.meshgrid(u, v)
 
-        self.timer1 = self.create_timer(1 / CAM_HZ, self.timer1_callback)
+        self.timer1 = self.create_timer(1 / self.cam_hz, self.timer1_callback)
         self.renderer = SplatRenderer(config_path=self.config_path, json_path=self.json_path)
         self.qos_profile = rclpy.qos.QoSProfile(
             depth=1,
